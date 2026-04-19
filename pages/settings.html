@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — AdminPro</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .settings-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      position: sticky;
+      top: 88px;
+    }
+
+    .settings-nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all var(--transition);
+      border: none; background: none; width: 100%; text-align: left;
+    }
+
+    .settings-nav-item:hover { background: var(--surface2); color: var(--text); }
+    .settings-nav-item.active { background: rgba(108,99,255,0.1); color: var(--accent2); }
+
+    .settings-section { display: none; }
+    .settings-section.active { display: block; }
+
+    .settings-card-label {
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--text3); margin-bottom: 16px;
+    }
+
+    .profile-avatar-section {
+      display: flex; align-items: center; gap: 20px;
+      padding: 20px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .profile-avatar-big {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 700;
+      font-family: var(--font-mono); color: white;
+      flex-shrink: 0;
+    }
+
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row-left {}
+    .setting-row-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .setting-row-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+    @media(max-width:768px) {
+      .settings-grid { grid-template-columns: 1fr; }
+      .settings-nav { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
+      .settings-nav-item { flex: 1; justify-content: center; min-width: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <script src="../js/utils.js"></script>
+  <script>loadTheme(); if (!Auth.requireAuth()) throw '';</script>
+
+  <div class="app-layout">
+    <div id="sidebarContainer"></div>
+    <div class="main-content">
+      <div id="headerContainer"></div>
+      <div class="page-content">
+
+        <div class="settings-grid">
+          <!-- SETTINGS NAV -->
+          <div class="settings-nav">
+            <button class="settings-nav-item active" onclick="showSection('profile', this)">👤 Profile</button>
+            <button class="settings-nav-item" onclick="showSection('security', this)">🔒 Security</button>
+            <button class="settings-nav-item" onclick="showSection('appearance', this)">🎨 Appearance</button>
+            <button class="settings-nav-item" onclick="showSection('notifications', this)">🔔 Notifications</button>
+            <button class="settings-nav-item" onclick="showSection('account', this)">⚠️ Account</button>
+          </div>
+
+          <!-- SETTINGS CONTENT -->
+          <div>
+            <!-- PROFILE -->
+            <div class="settings-section active" id="section-profile">
+              <div class="card" style="margin-bottom:20px">
+                <div class="settings-card-label">Profile Information</div>
+                <div class="profile-avatar-section">
+                  <div class="profile-avatar-big" id="profileAvatarBig" style="background:linear-gradient(135deg,var(--accent),var(--accent3))">AD</div>
+                  <div>
+                    <div style="font-size:16px;font-weight:700;color:var(--text)" id="profileDisplayName">Admin User</div>
+                    <div style="font-size:13px;color:var(--text3);margin-top:2px" id="profileDisplayEmail">admin@example.com</div>
+                    <div style="margin-top:10px">
+                      <span class="badge badge-purple">Admin</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="profileAlert"></div>
+
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" id="settingName" class="form-control" placeholder="Your full name">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email Address</label>
+                  <input type="email" id="settingEmail" class="form-control" placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Bio</label>
+                  <textarea id="settingBio" class="form-control" rows="3" placeholder="Tell us about yourself..." style="resize:vertical"></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+              </div>
+            </div>
+
+            <!-- SECURITY -->
+            <div class="settings-section" id="section-security">
+              <div class="card" style="margin-bottom:20px">
+                <div class="settings-card-label">Change Password</div>
+                <div id="securityAlert"></div>
+                <div class="form-group">
+                  <label class="form-label">Current Password</label>
+                  <input type="password" id="currentPw" class="form-control" placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">New Password</label>
+                  <input type="password" id="newPw" class="form-control" placeholder="Min. 6 characters">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Confirm New Password</label>
+                  <input type="password" id="confirmPw" class="form-control" placeholder="Repeat new password">
+                </div>
+                <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+              </div>
+
+              <div class="card">
+                <div class="settings-card-label">Session</div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Active Sessions</div>
+                    <div class="setting-row-desc">You are currently logged in on 1 device</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" onclick="Auth.logout()">Logout All</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- APPEARANCE -->
+            <div class="settings-section" id="section-appearance">
+              <div class="card">
+                <div class="settings-card-label">Display Preferences</div>
+
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Dark Mode</div>
+                    <div class="setting-row-desc">Switch between dark and light interface theme</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" id="darkModeToggle" onchange="handleDarkToggle(this)">
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Compact Mode</div>
+                    <div class="setting-row-desc">Reduce spacing for more dense layouts</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" id="compactToggle" onchange="savePrefs()">
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Animations</div>
+                    <div class="setting-row-desc">Enable smooth transitions and animations</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" id="animToggle" checked onchange="savePrefs()">
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Accent Color</div>
+                    <div class="setting-row-desc">Choose your dashboard accent color</div>
+                  </div>
+                  <div style="display:flex;gap:8px">
+                    <button onclick="setAccent('#6c63ff')" style="width:24px;height:24px;border-radius:50%;background:#6c63ff;border:2px solid white;cursor:pointer"></button>
+                    <button onclick="setAccent('#38bdf8')" style="width:24px;height:24px;border-radius:50%;background:#38bdf8;border:none;cursor:pointer"></button>
+                    <button onclick="setAccent('#22c55e')" style="width:24px;height:24px;border-radius:50%;background:#22c55e;border:none;cursor:pointer"></button>
+                    <button onclick="setAccent('#f59e0b')" style="width:24px;height:24px;border-radius:50%;background:#f59e0b;border:none;cursor:pointer"></button>
+                    <button onclick="setAccent('#ec4899')" style="width:24px;height:24px;border-radius:50%;background:#ec4899;border:none;cursor:pointer"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- NOTIFICATIONS -->
+            <div class="settings-section" id="section-notifications">
+              <div class="card">
+                <div class="settings-card-label">Notification Preferences</div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">New User Alerts</div>
+                    <div class="setting-row-desc">Get notified when new users sign up</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" checked>
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Order Notifications</div>
+                    <div class="setting-row-desc">Receive alerts for new orders</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" checked>
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Low Stock Alerts</div>
+                    <div class="setting-row-desc">Notify when product inventory is low</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" checked>
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Security Alerts</div>
+                    <div class="setting-row-desc">Get notified of suspicious login attempts</div>
+                  </div>
+                  <label class="toggle-label">
+                    <input type="checkbox" class="toggle-input" checked>
+                    <div class="toggle-track"></div>
+                  </label>
+                </div>
+                <div style="margin-top:16px">
+                  <button class="btn btn-primary" onclick="showAlert('profileAlert','Notification preferences saved!','success');showSection('notifications',null)">Save Preferences</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ACCOUNT -->
+            <div class="settings-section" id="section-account">
+              <div class="card" style="border-color:rgba(239,68,68,0.3)">
+                <div class="settings-card-label" style="color:var(--danger)">Danger Zone</div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Export Data</div>
+                    <div class="setting-row-desc">Download all your dashboard data as JSON</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" onclick="exportData()">⬇ Export</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Clear All Data</div>
+                    <div class="setting-row-desc">Remove all users, products and notifications from storage</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" onclick="clearData()">Clear Data</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-row-left">
+                    <div class="setting-row-title">Delete Account</div>
+                    <div class="setting-row-desc">Permanently delete your account and all data</div>
+                  </div>
+                  <button class="btn btn-danger btn-sm" onclick="deleteAccount()">Delete Account</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('sidebarContainer').innerHTML = buildSidebar('settings');
+    document.getElementById('headerContainer').innerHTML = buildHeader('Settings', 'Preferences & account management');
+    initHeader();
+
+    // Load user data
+    function loadUserData() {
+      const user = Auth.getUser() || {};
+      const prefs = Storage.get('userPrefs') || {};
+      document.getElementById('settingName').value = user.name || '';
+      document.getElementById('settingEmail').value = user.email || '';
+      document.getElementById('settingBio').value = prefs.bio || '';
+      
+      const initials = (user.name || user.email || 'AD').substring(0,2).toUpperCase();
+      document.getElementById('profileAvatarBig').textContent = initials;
+      document.getElementById('profileDisplayName').textContent = user.name || 'Admin User';
+      document.getElementById('profileDisplayEmail').textContent = user.email || '';
+
+      // Theme toggle
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+      document.getElementById('darkModeToggle').checked = isDark;
+
+      // Prefs toggles
+      document.getElementById('compactToggle').checked = !!prefs.compact;
+      document.getElementById('animToggle').checked = prefs.anim !== false;
+    }
+
+    function showSection(id, btn) {
+      document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.settings-nav-item').forEach(b => b.classList.remove('active'));
+      document.getElementById('section-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function saveProfile() {
+      const name = document.getElementById('settingName').value.trim();
+      const email = document.getElementById('settingEmail').value.trim();
+      const bio = document.getElementById('settingBio').value.trim();
+
+      if (!name || !email) { showAlert('profileAlert', 'Name and email are required.', 'error'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAlert('profileAlert', 'Invalid email.', 'error'); return; }
+
+      const user = Auth.getUser() || {};
+      Storage.set('currentUser', { ...user, name, email });
+      Storage.set('userPrefs', { ...(Storage.get('userPrefs') || {}), bio });
+
+      document.getElementById('profileDisplayName').textContent = name;
+      document.getElementById('profileDisplayEmail').textContent = email;
+      document.getElementById('profileAvatarBig').textContent = name.substring(0,2).toUpperCase();
+
+      showAlert('profileAlert', 'Profile updated successfully!', 'success');
+      initHeader();
+    }
+
+    function changePassword() {
+      const current = document.getElementById('currentPw').value;
+      const newP = document.getElementById('newPw').value;
+      const confirm = document.getElementById('confirmPw').value;
+
+      if (!current || !newP || !confirm) { showAlert('securityAlert', 'All fields are required.', 'error'); return; }
+      if (newP.length < 6) { showAlert('securityAlert', 'New password must be at least 6 characters.', 'error'); return; }
+      if (newP !== confirm) { showAlert('securityAlert', 'Passwords do not match.', 'error'); return; }
+
+      // Update in accounts storage
+      const user = Auth.getUser();
+      const accounts = Storage.get('accounts') || [];
+      const acc = accounts.find(a => a.email === user.email);
+      if (!acc || acc.password !== current) {
+        showAlert('securityAlert', 'Current password is incorrect.', 'error');
+        return;
+      }
+      const updated = accounts.map(a => a.email === user.email ? { ...a, password: newP } : a);
+      Storage.set('accounts', updated);
+      document.getElementById('currentPw').value = '';
+      document.getElementById('newPw').value = '';
+      document.getElementById('confirmPw').value = '';
+      showAlert('securityAlert', 'Password changed successfully!', 'success');
+    }
+
+    function handleDarkToggle(el) {
+      const isLight = !el.checked;
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : '');
+      Storage.set('theme', isLight ? 'light' : 'dark');
+      updateThemeBtn();
+    }
+
+    function savePrefs() {
+      const compact = document.getElementById('compactToggle').checked;
+      const anim = document.getElementById('animToggle').checked;
+      Storage.set('userPrefs', { ...(Storage.get('userPrefs') || {}), compact, anim });
+    }
+
+    function setAccent(color) {
+      document.documentElement.style.setProperty('--accent', color);
+      Storage.set('accentColor', color);
+    }
+
+    function exportData() {
+      const data = {
+        users: Storage.get('users'),
+        products: Storage.get('products'),
+        notifications: Storage.get('notifications'),
+        exportedAt: new Date().toISOString(),
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'adminpro-export.json';
+      a.click();
+    }
+
+    function clearData() {
+      if (!confirm('This will remove all users, products, and notifications. Are you sure?')) return;
+      Storage.remove('users');
+      Storage.remove('products');
+      Storage.remove('notifications');
+      alert('Data cleared. Reloading...');
+      location.reload();
+    }
+
+    function deleteAccount() {
+      if (!confirm('Delete your account permanently? This cannot be undone.')) return;
+      const user = Auth.getUser();
+      const accounts = (Storage.get('accounts') || []).filter(a => a.email !== user?.email);
+      Storage.set('accounts', accounts);
+      Auth.logout();
+    }
+
+    loadUserData();
+
+    // Apply saved accent
+    const saved = Storage.get('accentColor');
+    if (saved) document.documentElement.style.setProperty('--accent', saved);
+  </script>
+</body>
+</html>

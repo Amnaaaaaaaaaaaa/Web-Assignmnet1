@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — AdminPro</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <script src="../js/utils.js"></script>
+  <script>loadTheme(); if (!Auth.requireAuth()) throw '';</script>
+
+  <div class="app-layout">
+    <div id="sidebarContainer"></div>
+
+    <div class="main-content">
+      <div id="headerContainer"></div>
+
+      <div class="page-content">
+        <!-- STATS -->
+        <div class="stats-grid stagger" id="statsGrid"></div>
+
+        <!-- CHARTS ROW -->
+        <div class="grid-2" style="margin-bottom:24px">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📈 Revenue Overview</span>
+              <span style="font-size:11px;color:var(--text3);font-family:var(--font-mono)">Last 7 months</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="revenueChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📊 Orders by Category</span>
+              <span style="font-size:11px;color:var(--text3);font-family:var(--font-mono)">This month</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT ACTIVITY -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">👥 Recent Users</span>
+              <a href="users.html" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div id="recentUsers"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">🔔 Recent Notifications</span>
+              <a href="notifications.html" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div id="recentNotifs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Build layout
+    document.getElementById('sidebarContainer').innerHTML = buildSidebar('dashboard');
+    document.getElementById('headerContainer').innerHTML = buildHeader('Dashboard', 'Overview & Analytics');
+    initHeader();
+
+    const users = Storage.get('users') || [];
+    const products = Storage.get('products') || [];
+    const notifs = Storage.get('notifications') || [];
+    const revenue = 48320;
+
+    // STATS
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#6c63ff,#a78bfa);--icon-bg:rgba(108,99,255,0.15)">
+        <div class="stat-icon">👥</div>
+        <div class="stat-body">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value">${users.length}</div>
+          <div class="stat-change up">↑ +12% this month</div>
+        </div>
+      </div>
+      <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#38bdf8,#818cf8);--icon-bg:rgba(56,189,248,0.15)">
+        <div class="stat-icon">📦</div>
+        <div class="stat-body">
+          <div class="stat-label">Total Products</div>
+          <div class="stat-value">${products.length}</div>
+          <div class="stat-change up">↑ +3 new</div>
+        </div>
+      </div>
+      <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#22c55e,#16a34a);--icon-bg:rgba(34,197,94,0.15)">
+        <div class="stat-icon">💰</div>
+        <div class="stat-body">
+          <div class="stat-label">Revenue</div>
+          <div class="stat-value">$${(revenue/1000).toFixed(1)}k</div>
+          <div class="stat-change up">↑ +8.2% vs last month</div>
+        </div>
+      </div>
+      <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#f59e0b,#ef4444);--icon-bg:rgba(245,158,11,0.15)">
+        <div class="stat-icon">🛒</div>
+        <div class="stat-body">
+          <div class="stat-label">Total Orders</div>
+          <div class="stat-value">1,042</div>
+          <div class="stat-change down">↓ -2.1% vs last week</div>
+        </div>
+      </div>
+    `;
+
+    // RECENT USERS
+    document.getElementById('recentUsers').innerHTML = users.slice(0, 4).map(u => `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div class="avatar" style="background:${avatarColor(u.name)}">${u.name.substring(0,2).toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:var(--text)">${u.name}</div>
+          <div style="font-size:11px;color:var(--text3)">${u.email}</div>
+        </div>
+        <span class="badge ${u.status==='Active'?'badge-success':u.status==='Inactive'?'badge-warning':'badge-danger'}">${u.status}</span>
+      </div>
+    `).join('') || '<div class="empty-state"><div class="empty-desc">No users yet</div></div>';
+
+    // RECENT NOTIFS
+    const notifIcons = { user: '👤', order: '🛒', product: '📦' };
+    document.getElementById('recentNotifs').innerHTML = notifs.slice(0, 4).map(n => `
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="font-size:22px;margin-top:2px">${notifIcons[n.type] || '🔔'}</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:var(--text);${n.read?'':'font-weight:700'}">${n.title}</div>
+          <div style="font-size:11px;color:var(--text3)">${n.desc}</div>
+        </div>
+        ${!n.read ? '<div style="width:8px;height:8px;background:var(--accent);border-radius:50%;margin-top:4px;flex-shrink:0"></div>' : ''}
+      </div>
+    `).join('') || '<div class="empty-state"><div class="empty-desc">No notifications</div></div>';
+
+    // CHARTS
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+    const textColor = isDark ? '#9898b0' : '#5a5a7a';
+
+    Chart.defaults.color = textColor;
+    Chart.defaults.borderColor = gridColor;
+
+    // Revenue Chart
+    new Chart(document.getElementById('revenueChart'), {
+      type: 'line',
+      data: {
+        labels: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'],
+        datasets: [{
+          label: 'Revenue ($)',
+          data: [32000, 38000, 45000, 41000, 52000, 48000, 55000],
+          borderColor: '#6c63ff',
+          backgroundColor: 'rgba(108,99,255,0.1)',
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#6c63ff',
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: gridColor }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // Category Chart
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Electronics', 'Peripherals', 'Accessories', 'Software', 'Other'],
+        datasets: [{
+          data: [35, 25, 20, 12, 8],
+          backgroundColor: ['#6c63ff', '#38bdf8', '#22c55e', '#f59e0b', '#ec4899'],
+          borderWidth: 0,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { padding: 16, boxWidth: 12, font: { size: 11 } } }
+        },
+        cutout: '65%',
+      }
+    });
+  </script>
+</body>
+</html>

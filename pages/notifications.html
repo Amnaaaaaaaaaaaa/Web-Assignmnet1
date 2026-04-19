@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications — AdminPro</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <script src="../js/utils.js"></script>
+  <script>loadTheme(); if (!Auth.requireAuth()) throw '';</script>
+
+  <div class="app-layout">
+    <div id="sidebarContainer"></div>
+    <div class="main-content">
+      <div id="headerContainer"></div>
+      <div class="page-content">
+
+        <div class="toolbar">
+          <div style="flex:1">
+            <div class="section-heading">Notifications</div>
+            <div class="section-subheading" id="unreadCount"></div>
+          </div>
+          <button class="btn btn-secondary" onclick="markAllRead()">✓ Mark all read</button>
+          <button class="btn btn-danger" onclick="clearAll()">🗑 Clear all</button>
+        </div>
+
+        <!-- FILTER TABS -->
+        <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="tab-all" onclick="setTab('all')">All</button>
+          <button class="btn btn-secondary btn-sm" id="tab-unread" onclick="setTab('unread')">Unread</button>
+          <button class="btn btn-secondary btn-sm" id="tab-user" onclick="setTab('user')">👤 Users</button>
+          <button class="btn btn-secondary btn-sm" id="tab-order" onclick="setTab('order')">🛒 Orders</button>
+          <button class="btn btn-secondary btn-sm" id="tab-product" onclick="setTab('product')">📦 Products</button>
+        </div>
+
+        <div id="notifList"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('sidebarContainer').innerHTML = buildSidebar('notifications');
+    document.getElementById('headerContainer').innerHTML = buildHeader('Notifications', 'Stay updated with system activity');
+    initHeader();
+
+    const typeIcons = { user: '👤', order: '🛒', product: '📦' };
+    const typeBg = {
+      user: 'rgba(108,99,255,0.12)',
+      order: 'rgba(56,189,248,0.12)',
+      product: 'rgba(245,158,11,0.12)',
+    };
+
+    let currentTab = 'all';
+
+    function setTab(tab) {
+      currentTab = tab;
+      ['all','unread','user','order','product'].forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      });
+      render();
+    }
+
+    function getNotifs() { return Storage.get('notifications') || []; }
+    function save(n) { Storage.set('notifications', n); }
+
+    function render() {
+      const all = getNotifs();
+      let filtered = all;
+      if (currentTab === 'unread') filtered = all.filter(n => !n.read);
+      else if (currentTab !== 'all') filtered = all.filter(n => n.type === currentTab);
+
+      const unread = all.filter(n => !n.read).length;
+      document.getElementById('unreadCount').textContent = unread > 0 ? `${unread} unread notification${unread > 1 ? 's' : ''}` : 'All caught up!';
+
+      if (!filtered.length) {
+        document.getElementById('notifList').innerHTML = `
+          <div class="empty-state" style="padding:80px 20px">
+            <div class="empty-icon">🔔</div>
+            <div class="empty-title">No notifications</div>
+            <div class="empty-desc">${currentTab === 'unread' ? "You're all caught up!" : 'Nothing here yet.'}</div>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('notifList').innerHTML = filtered.map(n => `
+        <div class="notif-item ${n.read ? '' : 'unread'}" id="notif-${n.id}">
+          <div class="notif-icon" style="background:${typeBg[n.type] || 'rgba(108,99,255,0.12)'}">
+            ${typeIcons[n.type] || '🔔'}
+          </div>
+          <div class="notif-body">
+            <div class="notif-title" style="${n.read ? '' : 'font-weight:700'}">${n.title}</div>
+            <div class="notif-desc">${n.desc}</div>
+            <div class="notif-time" style="margin-top:4px">🕐 ${n.time}</div>
+          </div>
+          <div class="notif-actions">
+            ${!n.read ? `<button class="btn btn-success btn-sm" onclick="markRead(${n.id})">✓ Read</button>` : `<span style="font-size:11px;color:var(--text3);font-family:var(--font-mono)">read</span>`}
+            <button class="btn btn-danger btn-sm btn-icon" onclick="deleteNotif(${n.id})" title="Delete">🗑</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function markRead(id) {
+      const notifs = getNotifs().map(n => n.id === id ? { ...n, read: true } : n);
+      save(notifs);
+      render();
+      // Update sidebar badge
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('notifications');
+    }
+
+    function deleteNotif(id) {
+      save(getNotifs().filter(n => n.id !== id));
+      render();
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('notifications');
+    }
+
+    function markAllRead() {
+      save(getNotifs().map(n => ({ ...n, read: true })));
+      render();
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('notifications');
+    }
+
+    function clearAll() {
+      if (!confirm('Delete all notifications?')) return;
+      save([]);
+      render();
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('notifications');
+    }
+
+    render();
+  </script>
+</body>
+</html>

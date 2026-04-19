@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — AdminPro</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <script src="../js/utils.js"></script>
+  <script>loadTheme(); if (!Auth.requireAuth()) throw '';</script>
+
+  <div class="app-layout">
+    <div id="sidebarContainer"></div>
+    <div class="main-content">
+      <div id="headerContainer"></div>
+      <div class="page-content">
+
+        <!-- KPI CARDS -->
+        <div class="stats-grid stagger" style="margin-bottom:24px">
+          <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#6c63ff,#a78bfa);--icon-bg:rgba(108,99,255,0.15)">
+            <div class="stat-icon">💰</div>
+            <div class="stat-body">
+              <div class="stat-label">Total Revenue</div>
+              <div class="stat-value">$284k</div>
+              <div class="stat-change up">↑ +18.3% YoY</div>
+            </div>
+          </div>
+          <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#38bdf8,#818cf8);--icon-bg:rgba(56,189,248,0.15)">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-body">
+              <div class="stat-label">Total Orders</div>
+              <div class="stat-value">6,421</div>
+              <div class="stat-change up">↑ +7.2% MoM</div>
+            </div>
+          </div>
+          <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#22c55e,#16a34a);--icon-bg:rgba(34,197,94,0.15)">
+            <div class="stat-icon">👥</div>
+            <div class="stat-body">
+              <div class="stat-label">New Users</div>
+              <div class="stat-value">1,284</div>
+              <div class="stat-change up">↑ +24% this quarter</div>
+            </div>
+          </div>
+          <div class="stat-card" style="--accent-gradient:linear-gradient(90deg,#f59e0b,#ef4444);--icon-bg:rgba(245,158,11,0.15)">
+            <div class="stat-icon">📈</div>
+            <div class="stat-body">
+              <div class="stat-label">Avg Order Value</div>
+              <div class="stat-value">$44.2</div>
+              <div class="stat-change down">↓ -3.1% vs last month</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 1 -->
+        <div class="grid-2" style="margin-bottom:24px">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📊 Monthly Revenue</span>
+              <select class="form-control" style="width:120px;font-size:11px;padding:6px 10px" id="yearSelect" onchange="updateRevChart()">
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+              </select>
+            </div>
+            <div class="chart-container">
+              <canvas id="monthlyRevChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">🥧 Traffic Sources</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="trafficChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2 -->
+        <div class="grid-2" style="margin-bottom:24px">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📦 Product Sales by Category</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="categoryBarChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">👤 User Growth</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="userGrowthChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP PRODUCTS TABLE -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏆 Top Performing Products</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Product</th>
+                  <th>Units Sold</th>
+                  <th>Revenue</th>
+                  <th>Growth</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span style="font-family:var(--font-mono);color:var(--warning);font-weight:700">#1</span></td><td>Wireless Headphones</td><td style="font-family:var(--font-mono)">842</td><td style="font-family:var(--font-mono);color:var(--success)">$75,714</td><td><span class="badge badge-success">↑ 24%</span></td></tr>
+                <tr><td><span style="font-family:var(--font-mono);color:var(--text3);font-weight:700">#2</span></td><td>4K Monitor</td><td style="font-family:var(--font-mono)">631</td><td style="font-family:var(--font-mono);color:var(--success)">$63,100</td><td><span class="badge badge-success">↑ 18%</span></td></tr>
+                <tr><td><span style="font-family:var(--font-mono);color:var(--text3);font-weight:700">#3</span></td><td>Mechanical Keyboard</td><td style="font-family:var(--font-mono)">512</td><td style="font-family:var(--font-mono);color:var(--success)">$46,080</td><td><span class="badge badge-warning">↑ 5%</span></td></tr>
+                <tr><td><span style="font-family:var(--font-mono);color:var(--text3);font-weight:700">#4</span></td><td>USB-C Hub</td><td style="font-family:var(--font-mono)">389</td><td style="font-family:var(--font-mono);color:var(--success)">$15,542</td><td><span class="badge badge-danger">↓ 3%</span></td></tr>
+                <tr><td><span style="font-family:var(--font-mono);color:var(--text3);font-weight:700">#5</span></td><td>Webcam HD</td><td style="font-family:var(--font-mono)">271</td><td style="font-family:var(--font-mono);color:var(--success)">$18,965</td><td><span class="badge badge-success">↑ 11%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('sidebarContainer').innerHTML = buildSidebar('analytics');
+    document.getElementById('headerContainer').innerHTML = buildHeader('Analytics', 'Business intelligence & insights');
+    initHeader();
+
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const gridC = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+    const txtC = isDark ? '#9898b0' : '#5a5a7a';
+    Chart.defaults.color = txtC;
+    Chart.defaults.borderColor = gridC;
+
+    const data2025 = [28000, 32000, 38000, 41000, 36000, 45000, 48000, 52000, 55000, 49000, 58000, 62000];
+    const data2024 = [20000, 24000, 28000, 30000, 29000, 35000, 38000, 40000, 42000, 39000, 44000, 48000];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    let revChart = new Chart(document.getElementById('monthlyRevChart'), {
+      type: 'bar',
+      data: {
+        labels: months,
+        datasets: [{
+          label: 'Revenue ($)',
+          data: data2025,
+          backgroundColor: 'rgba(108,99,255,0.7)',
+          borderRadius: 6,
+          hoverBackgroundColor: '#6c63ff',
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: gridC }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    function updateRevChart() {
+      const year = document.getElementById('yearSelect').value;
+      revChart.data.datasets[0].data = year === '2025' ? data2025 : data2024;
+      revChart.update();
+    }
+
+    new Chart(document.getElementById('trafficChart'), {
+      type: 'pie',
+      data: {
+        labels: ['Organic Search', 'Direct', 'Social Media', 'Email', 'Referral'],
+        datasets: [{
+          data: [38, 24, 18, 12, 8],
+          backgroundColor: ['#6c63ff', '#38bdf8', '#22c55e', '#f59e0b', '#ec4899'],
+          borderWidth: 2,
+          borderColor: isDark ? '#16161f' : '#ffffff',
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { padding: 14, boxWidth: 12, font: { size: 11 } } } }
+      }
+    });
+
+    new Chart(document.getElementById('categoryBarChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Electronics', 'Peripherals', 'Accessories', 'Software', 'Bundles'],
+        datasets: [{
+          label: 'Units Sold',
+          data: [842, 631, 512, 389, 271],
+          backgroundColor: ['#6c63ff', '#38bdf8', '#22c55e', '#f59e0b', '#ec4899'],
+          borderRadius: 8,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: gridC } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('userGrowthChart'), {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [
+          {
+            label: 'New Users',
+            data: [85, 102, 98, 120, 115, 148, 165, 180, 172, 195, 210, 228],
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,0.1)',
+            fill: true, tension: 0.4,
+            pointBackgroundColor: '#22c55e', pointRadius: 3,
+          },
+          {
+            label: 'Churned Users',
+            data: [20, 18, 25, 22, 19, 30, 28, 24, 22, 26, 20, 18],
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239,68,68,0.05)',
+            fill: true, tension: 0.4,
+            pointBackgroundColor: '#ef4444', pointRadius: 3,
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          y: { grid: { color: gridC } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

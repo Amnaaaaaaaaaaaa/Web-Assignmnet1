@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users — AdminPro</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <script src="../js/utils.js"></script>
+  <script>loadTheme(); if (!Auth.requireAuth()) throw '';</script>
+
+  <div class="app-layout">
+    <div id="sidebarContainer"></div>
+    <div class="main-content">
+      <div id="headerContainer"></div>
+      <div class="page-content">
+
+        <div class="toolbar">
+          <div class="search-bar" style="flex:1;max-width:340px">
+            <span>🔍</span>
+            <input type="text" id="searchInput" placeholder="Search by name, email, role..." oninput="renderUsers()">
+          </div>
+          <select class="form-control" id="roleFilter" style="width:140px" onchange="renderUsers()">
+            <option value="">All Roles</option>
+            <option>Admin</option>
+            <option>Editor</option>
+            <option>Viewer</option>
+          </select>
+          <select class="form-control" id="statusFilter" style="width:140px" onchange="renderUsers()">
+            <option value="">All Status</option>
+            <option>Active</option>
+            <option>Inactive</option>
+            <option>Suspended</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal()">+ Add User</button>
+        </div>
+
+        <div class="card" style="padding:0">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+              </tbody>
+            </table>
+          </div>
+          <div id="tableFooter" style="padding:14px 16px;font-size:12px;color:var(--text3);border-top:1px solid var(--border);font-family:var(--font-mono)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Add New User</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalAlert"></div>
+      <input type="hidden" id="editId">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input type="text" id="uName" class="form-control" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address *</label>
+        <input type="email" id="uEmail" class="form-control" placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select id="uRole" class="form-control">
+          <option>Admin</option>
+          <option>Editor</option>
+          <option>Viewer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select id="uStatus" class="form-control">
+          <option>Active</option>
+          <option>Inactive</option>
+          <option>Suspended</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveUser()">Save User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal" style="max-width:380px">
+      <div class="modal-header">
+        <h3 class="modal-title">Delete User</h3>
+        <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+      </div>
+      <p style="color:var(--text2);font-size:14px;margin-bottom:24px">
+        Are you sure you want to delete <strong id="deleteUserName" style="color:var(--text)"></strong>? This action cannot be undone.
+      </p>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" style="flex:1;justify-content:center" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('sidebarContainer').innerHTML = buildSidebar('users');
+    document.getElementById('headerContainer').innerHTML = buildHeader('Users', 'Manage system users');
+    initHeader();
+
+    let deleteTargetId = null;
+
+    function getUsers() { return Storage.get('users') || []; }
+    function saveUsers(users) { Storage.set('users', users); }
+
+    function filtered() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const role = document.getElementById('roleFilter').value;
+      const status = document.getElementById('statusFilter').value;
+      return getUsers().filter(u => {
+        const matchQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.role.toLowerCase().includes(q);
+        const matchRole = !role || u.role === role;
+        const matchStatus = !status || u.status === status;
+        return matchQ && matchRole && matchStatus;
+      });
+    }
+
+    function renderUsers() {
+      const list = filtered();
+      const tbody = document.getElementById('usersTableBody');
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">No users found</div><div class="empty-desc">Try adjusting your search or filters</div></div></td></tr>`;
+        document.getElementById('tableFooter').textContent = 'Showing 0 users';
+        return;
+      }
+
+      const statusBadge = { Active: 'badge-success', Inactive: 'badge-warning', Suspended: 'badge-danger' };
+      const roleBadge = { Admin: 'badge-purple', Editor: 'badge-info', Viewer: 'badge-success' };
+
+      tbody.innerHTML = list.map((u, i) => `
+        <tr>
+          <td style="color:var(--text3);font-family:var(--font-mono);font-size:12px">${i + 1}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar" style="background:${avatarColor(u.name)}">${u.name.substring(0,2).toUpperCase()}</div>
+              <span style="font-weight:600">${u.name}</span>
+            </div>
+          </td>
+          <td style="color:var(--text2);font-size:12px;font-family:var(--font-mono)">${u.email}</td>
+          <td><span class="badge ${roleBadge[u.role] || 'badge-info'}">${u.role}</span></td>
+          <td><span class="badge ${statusBadge[u.status] || 'badge-warning'}">● ${u.status}</span></td>
+          <td style="color:var(--text3);font-size:12px;font-family:var(--font-mono)">${u.created || '—'}</td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-secondary btn-sm btn-icon" onclick="editUser(${u.id})" title="Edit">✏️</button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser(${u.id}, '${u.name.replace(/'/g,"\\'")}')  " title="Delete">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tableFooter').textContent = `Showing ${list.length} of ${getUsers().length} users`;
+    }
+
+    function openModal(userId) {
+      document.getElementById('editId').value = '';
+      document.getElementById('uName').value = '';
+      document.getElementById('uEmail').value = '';
+      document.getElementById('uRole').value = 'Viewer';
+      document.getElementById('uStatus').value = 'Active';
+      document.getElementById('modalTitle').textContent = 'Add New User';
+      document.getElementById('modalAlert').innerHTML = '';
+      document.getElementById('userModal').classList.add('open');
+    }
+
+    function editUser(id) {
+      const user = getUsers().find(u => u.id === id);
+      if (!user) return;
+      document.getElementById('editId').value = id;
+      document.getElementById('uName').value = user.name;
+      document.getElementById('uEmail').value = user.email;
+      document.getElementById('uRole').value = user.role;
+      document.getElementById('uStatus').value = user.status;
+      document.getElementById('modalTitle').textContent = 'Edit User';
+      document.getElementById('modalAlert').innerHTML = '';
+      document.getElementById('userModal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('userModal').classList.remove('open'); }
+
+    function saveUser() {
+      const editId = document.getElementById('editId').value;
+      const name = document.getElementById('uName').value.trim();
+      const email = document.getElementById('uEmail').value.trim();
+      const role = document.getElementById('uRole').value;
+      const status = document.getElementById('uStatus').value;
+
+      if (!name || !email) {
+        showAlert('modalAlert', 'Name and email are required.', 'error');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAlert('modalAlert', 'Please enter a valid email.', 'error');
+        return;
+      }
+
+      let users = getUsers();
+      if (editId) {
+        users = users.map(u => u.id == editId ? { ...u, name, email, role, status } : u);
+      } else {
+        const existing = users.find(u => u.email === email);
+        if (existing) { showAlert('modalAlert', 'Email already exists.', 'error'); return; }
+        users.push({ id: generateId(), name, email, role, status, created: new Date().toISOString().slice(0,10) });
+        addNotification('user', 'New user added', `${name} was added to the system.`);
+      }
+      saveUsers(users);
+      closeModal();
+      renderUsers();
+      // refresh sidebar badge
+      document.getElementById('sidebarContainer').innerHTML = buildSidebar('users');
+    }
+
+    function deleteUser(id, name) {
+      deleteTargetId = id;
+      document.getElementById('deleteUserName').textContent = name;
+      document.getElementById('deleteModal').classList.add('open');
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      document.getElementById('deleteModal').classList.remove('open');
+    }
+
+    function confirmDelete() {
+      if (!deleteTargetId) return;
+      let users = getUsers().filter(u => u.id !== deleteTargetId);
+      saveUsers(users);
+      closeDeleteModal();
+      renderUsers();
+    }
+
+    // Close modal on overlay click
+    document.getElementById('userModal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+    document.getElementById('deleteModal').addEventListener('click', function(e) {
+      if (e.target === this) closeDeleteModal();
+    });
+
+    renderUsers();
+  </script>
+</body>
+</html>
